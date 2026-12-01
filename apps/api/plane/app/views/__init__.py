@@ -188,6 +188,9 @@ from .page.base import (
 from .page.version import PageVersionEndpoint
 from .page.live import PageLiveAccessEndpoint
 
+# Dronolab: public onboarding guide
+from .page.onboarding_guide import OnboardingGuideAssetEndpoint, OnboardingGuideEndpoint
+
 from .search.base import GlobalSearchEndpoint, SearchEndpoint
 from .search.issue import IssueSearchEndpoint
 

@@ -12,6 +12,8 @@ const EPICS = "./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/
 
 // Nested in the same layouts as the project pages (mergeRoutes merges by layout file).
 export const extendedRoutes: RouteConfigEntry[] = [
+  // Dronolab: public, read-only onboarding guide (no account needed)
+  layout("./(all)/onboarding-guide/layout.tsx", [route("onboarding-guide", "./(all)/onboarding-guide/page.tsx")]),
   layout("./(all)/layout.tsx", [
     layout("./(all)/[workspaceSlug]/layout.tsx", [
       layout("./(all)/[workspaceSlug]/(projects)/layout.tsx", [

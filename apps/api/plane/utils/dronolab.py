@@ -18,6 +18,9 @@ ADMIN_WORKSPACE = os.environ.get("DRONOLAB_ADMIN_WORKSPACE", "dronolab-admin")
 ADMIN_WORKSPACE_NAME = "Dronolab Admin"
 EMAIL_DOMAIN = os.environ.get("DRONOLAB_EMAIL_DOMAIN", "etsmtl.ca").lower()
 
+# Instance configuration row holding the id of the page shown at /onboarding-guide
+ONBOARDING_GUIDE_KEY = "DRONOLAB_ONBOARDING_GUIDE_PAGE"
+
 ROLE_ADMIN, ROLE_MEMBER = 20, 15
 
 

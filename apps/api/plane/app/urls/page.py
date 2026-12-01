@@ -12,6 +12,8 @@ from plane.app.views import (
     PageVersionEndpoint,
     PageDuplicateEndpoint,
     PageLiveAccessEndpoint,
+    OnboardingGuideAssetEndpoint,
+    OnboardingGuideEndpoint,
 )
 
 urlpatterns = [
@@ -79,5 +81,12 @@ urlpatterns = [
         "workspaces/<str:slug>/pages/<uuid:page_id>/live-access/",
         PageLiveAccessEndpoint.as_view(),
         name="page-live-access",
+    ),
+    # Dronolab: the onboarding guide, readable without an account
+    path("onboarding-guide/", OnboardingGuideEndpoint.as_view(), name="onboarding-guide"),
+    path(
+        "onboarding-guide/assets/<uuid:asset_id>/",
+        OnboardingGuideAssetEndpoint.as_view(),
+        name="onboarding-guide-asset",
     ),
 ]

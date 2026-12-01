@@ -9,12 +9,10 @@ import { observer } from "mobx-react";
 import Link from "next/link";
 // plane imports
 import { useTranslation } from "@plane/i18n";
-import { Button } from "@makeplane/propel/components/button";
 import { PlaneLogo } from "@plane/blocks/icons";
 import type { IWorkspace } from "@plane/types";
-// assets
-import WorkspaceCreationDisabled from "@/app/assets/workspace/workspace-creation-disabled.png?url";
 // components
+import { AskForInvite } from "@/components/onboarding/ask-for-invite";
 import { CreateWorkspaceForm } from "@/components/workspace/create-workspace-form";
 // hooks
 import { useUser, useUserProfile } from "@/hooks/store/user";
@@ -39,19 +37,6 @@ const CreateWorkspacePage = observer(function CreateWorkspacePage() {
   });
   // derived values
   const isWorkspaceCreationDisabled = config?.is_workspace_creation_disabled ?? false;
-  const requestAccessLabel = t("workspace_creation.errors.creation_disabled.request_button");
-
-  // methods
-  const getMailtoHref = () => {
-    const subject = t("workspace_creation.request_email.subject");
-    const body = t("workspace_creation.request_email.body", {
-      firstName: currentUser?.first_name || "",
-      lastName: currentUser?.last_name || "",
-      email: currentUser?.email || "",
-    });
-
-    return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  };
 
   const onSubmit = async (workspace: IWorkspace) => {
     await updateUserProfile({ last_workspace_id: workspace.id }).then(() => router.push(`/${workspace.slug}`));
@@ -74,38 +59,8 @@ const CreateWorkspacePage = observer(function CreateWorkspacePage() {
         </div>
         <div className="relative flex h-full justify-center px-8 pb-8 sm:w-10/12 sm:items-center sm:justify-start sm:p-0 sm:pr-[8.33%] md:w-9/12 lg:w-4/5">
           {isWorkspaceCreationDisabled ? (
-            <div className="flex h-full w-4/5 flex-col items-center justify-center gap-1 text-body-md-medium">
-              <img
-                src={WorkspaceCreationDisabled}
-                className="mb-4 h-full w-full object-contain"
-                alt="Workspace creation disabled"
-              />
-              <div className="text-center text-body-md-medium">
-                {t("workspace_creation.errors.creation_disabled.title")}
-              </div>
-              <p className="text-center text-body-xs-medium break-words text-tertiary">
-                {t("workspace_creation.errors.creation_disabled.description")}
-              </p>
-              <div className="mt-6 flex gap-4">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  stretch="auto"
-                  label={t("common.go_back")}
-                  onClick={() => router.back()}
-                />
-                {/* Button chrome on a mailto link: the anchor carries the label as its own content (which
-                    takes precedence over Button's label slot) so it always has an accessible name. */}
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  stretch="auto"
-                  nativeButton={false}
-                  render={<a href={getMailtoHref()}>{requestAccessLabel}</a>}
-                  label={requestAccessLabel}
-                />
-              </div>
-            </div>
+            // Dronolab: an account with no workspace lands here; only an invitation gets it in
+            <AskForInvite email={currentUser?.email} onCheckAgain={() => router.push("/invitations")} />
           ) : (
             <div className="w-full space-y-7 sm:space-y-10">
               <h4 className="text-h4-semibold">{t("workspace_creation.heading")}</h4>
