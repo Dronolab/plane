@@ -10,6 +10,6 @@ export default function OnboardingGuideLayout() {
 }
 
 export const meta: Route.MetaFunction = () => [
-  { title: "Onboarding guide - Dronolab" },
+  { title: "Dronolab Initiation" },
   { name: "robots", content: "noindex, nofollow" },
 ];
