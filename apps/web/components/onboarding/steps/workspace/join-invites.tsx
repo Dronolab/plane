@@ -5,6 +5,7 @@
  */
 
 import { useState } from "react";
+import { observer } from "mobx-react";
 // plane imports
 import { ROLE } from "@plane/constants";
 import { Button } from "@makeplane/propel/components/button";
@@ -14,6 +15,7 @@ import { cn, truncateText } from "@plane/utils";
 // constants
 import { WorkspaceLogo } from "@/components/workspace/logo";
 // hooks
+import { useInstance } from "@/hooks/store/use-instance";
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useUserSettings } from "@/hooks/store/user";
 // services
@@ -28,7 +30,7 @@ type Props = {
 };
 const workspaceService = new WorkspaceService();
 
-export function WorkspaceJoinInvitesStep(props: Props) {
+export const WorkspaceJoinInvitesStep = observer(function WorkspaceJoinInvitesStep(props: Props) {
   const { invitations, handleNextStep, handleCurrentViewChange } = props;
   // states
   const [isJoiningWorkspaces, setIsJoiningWorkspaces] = useState(false);
@@ -36,6 +38,9 @@ export function WorkspaceJoinInvitesStep(props: Props) {
   // store hooks
   const { fetchWorkspaces } = useWorkspace();
   const { fetchCurrentUserSettings } = useUserSettings();
+  const { config } = useInstance();
+  // Dronolab: joining is the only option while workspace creation is off
+  const isWorkspaceCreationDisabled = config?.is_workspace_creation_disabled ?? false;
 
   // handle invitation
   const handleInvitation = (workspace_invitation: IWorkspaceMemberInvitation, action: "accepted" | "withdraw") => {
@@ -67,7 +72,10 @@ export function WorkspaceJoinInvitesStep(props: Props) {
 
   return invitations && invitations.length > 0 ? (
     <div className="flex flex-col gap-10">
-      <CommonOnboardingHeader title="Join invites or create a workspace" description="All your work — unified." />
+      <CommonOnboardingHeader
+        title={isWorkspaceCreationDisabled ? "Join your workspace" : "Join invites or create a workspace"}
+        description="All your work — unified."
+      />
       <div className="flex flex-col gap-3">
         {invitations &&
           invitations.length > 0 &&
@@ -123,17 +131,19 @@ export function WorkspaceJoinInvitesStep(props: Props) {
           loading={isJoiningWorkspaces}
           label="Continue"
         />
-        <Button
-          variant="ghost"
-          size="lg"
-          stretch="full"
-          label="Create new workspace"
-          onClick={handleCurrentViewChange}
-          disabled={isJoiningWorkspaces}
-        />
+        {!isWorkspaceCreationDisabled && (
+          <Button
+            variant="ghost"
+            size="lg"
+            stretch="full"
+            label="Create new workspace"
+            onClick={handleCurrentViewChange}
+            disabled={isJoiningWorkspaces}
+          />
+        )}
       </div>
     </div>
   ) : (
     <div>No Invitations found</div>
   );
-}
+});

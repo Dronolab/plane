@@ -9,11 +9,21 @@
 :3000 {
 	root * /usr/share/caddy/html
 
-	# Per-client-IP rate limiting for static asset requests
-	rate_limit {
+	# Dronolab: build files with a fingerprint in their name never change. One page load fetches
+	# hundreds of them, so they are cached for a year and don't count toward the rate limit.
+	@fingerprinted_found {
+		path_regexp ^/assets/.+-[A-Za-z0-9_-]{8}\.[a-z0-9]+(\.map)?$
+		file
+	}
+	@not_fingerprinted not path_regexp ^/assets/.+-[A-Za-z0-9_-]{8}\.[a-z0-9]+(\.map)?$
+
+	header @fingerprinted_found Cache-Control "public, max-age=31536000, immutable"
+
+	# Per-client-IP rate limiting for everything else
+	rate_limit @not_fingerprinted {
 		zone static {
 			key {client_ip}
-			events 300
+			events 500
 			window 1m
 		}
 	}
@@ -25,8 +35,12 @@
 		X-XSS-Protection "1; mode=block"
 	}
 
-	# SPA fallback
-	try_files {path} /index.html
+	# SPA fallback. Dronolab: a missing build file is a 404, not index.html under a .js name.
+	@spa {
+		not path_regexp ^/assets/.+-[A-Za-z0-9_-]{8}\.[a-z0-9]+(\.map)?$
+		not file
+	}
+	rewrite @spa /index.html
 	file_server
 
 	# Access logs to stdout (default in Caddy)

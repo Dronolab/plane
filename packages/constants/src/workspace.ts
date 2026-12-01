@@ -18,6 +18,7 @@ export const RESTRICTED_URLS: string[] = [
   "installations",
   "invitations",
   "onboarding",
+  "onboarding-guide",
   "profile",
   "spaces",
   "workspace-invitations",
