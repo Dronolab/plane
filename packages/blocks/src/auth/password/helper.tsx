@@ -29,15 +29,9 @@ export const getStrengthInfo = (strength: E_PASSWORD_STRENGTH): StrengthInfo => 
         textColor: "text-danger-primary",
         activeFragments: 1,
       };
-    case E_PASSWORD_STRENGTH.STRENGTH_NOT_VALID:
-      return {
-        message: "Password is weak",
-        textColor: "text-orange-500",
-        activeFragments: 2,
-      };
     case E_PASSWORD_STRENGTH.STRENGTH_VALID:
       return {
-        message: "Password is strong",
+        message: "Password is long enough",
         textColor: "text-success-primary",
         activeFragments: 3,
       };

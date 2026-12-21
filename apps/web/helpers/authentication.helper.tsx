@@ -7,7 +7,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 // plane imports
-import { SUPPORT_EMAIL } from "@plane/constants";
+import { PASSWORD_MIN_LENGTH, SUPPORT_EMAIL } from "@plane/constants";
 
 export enum EPageTypes {
   PUBLIC = "PUBLIC",
@@ -151,8 +151,8 @@ const errorCodeMessages: {
     message: () => `Invalid password. Please try again.`,
   },
   [EAuthenticationErrorCodes.PASSWORD_TOO_WEAK]: {
-    title: `Password too weak`,
-    message: () => `Please use a stronger password.`,
+    title: `Password too short`,
+    message: () => `Please use at least ${PASSWORD_MIN_LENGTH} characters.`,
   },
   [EAuthenticationErrorCodes.SMTP_NOT_CONFIGURED]: {
     title: `SMTP not configured`,
