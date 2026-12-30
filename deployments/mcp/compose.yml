@@ -8,18 +8,21 @@ services:
     restart: unless-stopped
     environment:
       PLANE_INTERNAL_BASE_URL: http://api:8000
-      PLANE_BASE_URL: https://dronolab-admin.tail1fe55b.ts.net
-      LOG_PAYLOADS: "false"
-      LOG_USER_INFO: "false"
+      ALLOWED_WORKSPACES: dronolab,dronolab-admin
       HOME: /tmp
     ports:
       - "127.0.0.1:8211:8211"
     networks: [plane]
     read_only: true
-    tmpfs: [/tmp]
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=64m"]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     mem_limit: 512m
+    pids_limit: 128
+    cpus: 1.0
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8211/healthz', timeout=3)"]
       interval: 30s
