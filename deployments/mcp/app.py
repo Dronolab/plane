@@ -5,7 +5,8 @@
 """Shared Plane MCP server for the club.
 
 Serves only the API key transport of plane-mcp-server, and refuses any key whose
-owner is not an active member of the workspace named in X-Workspace-Slug.
+owner is not an active member of the workspace named in the URL (/mcp/<workspace>)
+or, on plain /mcp, in the X-Workspace-Slug header.
 """
 
 import hashlib
@@ -206,6 +207,25 @@ class LimitBody:
             await too_large(scope, receive, send)
 
 
+class WorkspaceInPath:
+    """Serve /mcp/<workspace> as /mcp with that workspace in X-Workspace-Slug.
+
+    For apps that cannot send a header of their own, such as the Claude app. The URL
+    wins over a header the caller sent. The key check is the same either way.
+    """
+
+    def __init__(self, app) -> None:
+        self.app = app
+
+    async def __call__(self, scope, receive, send) -> None:
+        prefix, _, slug = scope.get("path", "").rpartition("/")
+        if scope["type"] == "http" and prefix == "/mcp" and slug in WORKSPACES:
+            headers = [(name, value) for name, value in scope["headers"] if name != b"x-workspace-slug"]
+            headers.append((b"x-workspace-slug", slug.encode()))
+            scope = {**scope, "path": "/mcp", "raw_path": b"/mcp", "headers": headers}
+        await self.app(scope, receive, send)
+
+
 def build_server() -> FastMCP:
     mcp = FastMCP("Dronolab Plane", auth=WorkspaceMemberVerifier())
     mcp.add_middleware(PlaneLoggingMiddleware(include_payloads=False))
@@ -223,5 +243,5 @@ def build_server() -> FastMCP:
 
 
 if __name__ == "__main__":
-    app = LimitBody(build_server().http_app(path="/mcp", stateless_http=True))
+    app = LimitBody(WorkspaceInPath(build_server().http_app(path="/mcp", stateless_http=True)))
     uvicorn.run(app, host="0.0.0.0", port=8211, access_log=False, log_config=None, limit_concurrency=100)

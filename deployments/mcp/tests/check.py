@@ -35,9 +35,9 @@ def auth(key, slug):
     return {"Authorization": f"Bearer {key}", "X-Workspace-Slug": slug}
 
 
-def status(headers, **body):
+def status(headers, path="", **body):
     headers = {"Accept": "application/json, text/event-stream", **headers}
-    return httpx.post(URL, headers=headers, **(body or {"json": INITIALIZE})).status_code
+    return httpx.post(URL + path, headers=headers, **(body or {"json": INITIALIZE})).status_code
 
 
 def connect(who, slug):
@@ -71,6 +71,25 @@ async def main():
     for who, slug in (("owner", OPEN), ("owner", ADMIN), ("member", OPEN), ("guest", OPEN), ("removed", OPEN)):
         code = status(auth(KEYS[who], slug))
         check(f"accepted: {who}, {slug}", code == 200, code)
+
+    def key(who):
+        return {"Authorization": f"Bearer {KEYS[who]}"}
+
+    for name, headers, path, expected in (
+        ("accepted: member, workspace in URL", key("member"), f"/{OPEN}", 200),
+        ("accepted: owner, admin workspace in URL", key("owner"), f"/{ADMIN}", 200),
+        ("refused: member, admin workspace in URL", key("member"), f"/{ADMIN}", 401),
+        ("refused: URL wins over the header", auth(KEYS["member"], OPEN), f"/{ADMIN}", 401),
+        ("refused: unaccepted account, workspace in URL", key("unaccepted"), f"/{OPEN}", 401),
+        ("refused: no key, workspace in URL", {}, f"/{OPEN}", 401),
+        ("refused: unknown workspace in URL", key("owner"), "/nope", 404),
+    ):
+        code = status(headers, path)
+        check(name, code == expected, code)
+    by_url = StreamableHttpTransport(f"{URL}/{ADMIN}", headers=key("owner"))
+    async with Client(by_url) as client:
+        error, text = await call(client, "project", action="list")
+        check("workspace in URL lists that workspace", not error and f"of {ADMIN}" in text, text)
 
     code = status(auth(KEYS["member"], OPEN), content=b"x" * (2 * 1024 * 1024 + 1))
     check("refused: body too large", code == 413, code)

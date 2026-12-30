@@ -6,7 +6,7 @@ in its own container next to the Plane stack.
 
 ## Who gets in
 
-Each request carries a personal API key and a workspace slug. `app.py` asks Plane's
+Each request carries a personal API key and names a workspace. `app.py` asks Plane's
 API whether the key's owner is an active member of that workspace and refuses the
 request otherwise, so an account that no admin has accepted cannot use it. An
 accepted key is remembered for up to 60 seconds to save the member's API rate limit;
@@ -22,17 +22,27 @@ gives it. Tools for paid Plane features are left out too.
 
 1. In Plane: Profile settings > API tokens > create one, **with an expiry date**.
    Treat it like a password.
-2. Add the server, once per workspace. The slug is `dronolab` or `dronolab-admin`:
+2. Add the server, once per workspace. The address ends with the workspace:
 
-   ```sh
-   claude mcp add --scope user --transport http dronolab-plane https://dronolab-admin.tail1fe55b.ts.net/mcp \
-     --header "Authorization: Bearer <your key>" --header "X-Workspace-Slug: dronolab"
-   ```
+   - `https://dronolab-admin.tail1fe55b.ts.net/mcp/dronolab`
+   - `https://dronolab-admin.tail1fe55b.ts.net/mcp/dronolab-admin`
 
-For a second workspace, use another name (`dronolab-admin-plane`) and slug. Claude Code
-stores the key in `~/.claude.json`, and the command stays in your shell history.
+**Claude app** (add it on the web or desktop): Settings > Connectors > Add > custom
+connector. Paste the address, choose no sign-in, and under Request headers add
+`authorization` with the value `Bearer <your key>`. Only do this on a personal Claude
+plan: on Team and Enterprise the key is shared, so everyone would act as you.
 
-The app must support custom headers. Apps that only offer an OAuth sign-in will not work.
+**Claude Code**:
+
+```sh
+claude mcp add --scope user --transport http dronolab-plane \
+  https://dronolab-admin.tail1fe55b.ts.net/mcp/dronolab --header "Authorization: Bearer <your key>"
+```
+
+Claude Code stores the key in `~/.claude.json`, and the command stays in your shell history.
+
+Plain `/mcp` with an `X-Workspace-Slug` header also works. The app must be able to send an
+`Authorization` header; apps that only offer an OAuth sign-in will not work.
 
 Plane's default limit is 60 API requests a minute per key.
 
