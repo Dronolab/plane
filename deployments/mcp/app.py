@@ -76,13 +76,30 @@ TOOLS = (
 )
 
 
+LOGGER_NAME = "fastmcp.plane_mcp.club"
+TOOL_NAMES = frozenset(tool.NAME for tool in TOOLS)
+ACTION_NAMES = frozenset(action.name for tool in TOOLS for action in tool.ACTIONS)
+
+
 class PrivateFormatter(JSONFormatter):
-    """Drop error text, which can quote a caller's arguments, and mask API keys."""
+    """Log only fields known to be safe.
+
+    Library messages can quote a request, so their text is dropped. What is left is
+    enough to see which operation ran, for how long, and the type of any error.
+    """
 
     def format(self, record: logging.LogRecord) -> str:
         entry = json.loads(super().format(record))
-        entry.pop("error", None)
-        return re.sub(r"plane_api_\w+", "<api key>", json.dumps(entry))
+        keep = {"timestamp", "level", "logger", "error_type"}
+        if record.name == LOGGER_NAME:
+            keep.add("message")
+        elif record.name == "fastmcp.middleware.structured_logging":
+            keep |= {"event", "method", "duration_ms", "tool", "action"}
+        safe = {name: value for name, value in entry.items() if name in keep}
+        for name, known in (("tool", TOOL_NAMES), ("action", ACTION_NAMES)):
+            if name in safe and safe[name] not in known:
+                safe[name] = "<unknown>"
+        return re.sub(r"plane_api_\w+", "<api key>", json.dumps(safe))
 
 
 def configure_logging() -> None:
@@ -96,7 +113,7 @@ def configure_logging() -> None:
 
 
 configure_logging()
-logger = logging.getLogger("fastmcp.plane_mcp.club")
+logger = logging.getLogger(LOGGER_NAME)
 
 
 class WorkspaceMemberVerifier(TokenVerifier):
@@ -143,7 +160,8 @@ class WorkspaceMemberVerifier(TokenVerifier):
             logger.warning("Refused: could not check membership (%s)", type(exc).__name__)
             return False
         # Plane applies its rate limit after the key and membership checks, so 429
-        # means both passed. The tool call then reports the limit itself.
+        # means both passed. The tool call then reports the limit itself. This holds only
+        # while PLANE_INTERNAL_BASE_URL reaches Plane's API with no proxy in between.
         if response.status_code in (200, 429):
             return True
         logger.warning("Refused: Plane answered %s for workspace %s", response.status_code, slug)
@@ -151,20 +169,41 @@ class WorkspaceMemberVerifier(TokenVerifier):
 
 
 class LimitBody:
-    """Refuse a request body that is too large or does not state its size."""
+    """Refuse a request body over MAX_BODY_BYTES, whether or not it states its size."""
 
     def __init__(self, app) -> None:
         self.app = app
 
     async def __call__(self, scope, receive, send) -> None:
-        if scope["type"] == "http":
-            headers = dict(scope["headers"])
-            length = headers.get(b"content-length", b"")
-            if b"transfer-encoding" in headers or (scope["method"] == "POST" and not length.isdigit()):
-                return await PlainTextResponse("Content-Length required", 411)(scope, receive, send)
-            if length.isdigit() and int(length) > MAX_BODY_BYTES:
-                return await PlainTextResponse("Request too large", 413)(scope, receive, send)
-        await self.app(scope, receive, send)
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        too_large = PlainTextResponse("Request too large", 413)
+        length = dict(scope["headers"]).get(b"content-length", b"")
+        if length.isdigit() and int(length) > MAX_BODY_BYTES:
+            return await too_large(scope, receive, send)
+
+        # Counted as the app reads it, which is after the key check, so a caller
+        # without access cannot make the server hold a body in memory.
+        size = 0
+
+        async def limited_receive():
+            nonlocal size
+            message = await receive()
+            size += len(message.get("body", b""))
+            return {"type": "http.disconnect"} if size > MAX_BODY_BYTES else message
+
+        async def limited_send(message):
+            if size <= MAX_BODY_BYTES:
+                await send(message)
+
+        try:
+            await self.app(scope, limited_receive, limited_send)
+        except Exception:
+            if size <= MAX_BODY_BYTES:
+                raise
+        if size > MAX_BODY_BYTES:
+            await too_large(scope, receive, send)
 
 
 def build_server() -> FastMCP:

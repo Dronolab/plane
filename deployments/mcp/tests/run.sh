@@ -23,7 +23,8 @@ run --name mcptest-api --network-alias api -v "$PWD/seed.py:/tmp/seed.py:ro" \
   'python manage.py wait_for_db && python manage.py migrate --noinput >/dev/null \
    && python manage.py shell < /tmp/seed.py \
    && exec gunicorn -w 2 -k uvicorn.workers.UvicornWorker plane.asgi:application --bind 0.0.0.0:8000'
-run --name mcptest-mcp --read-only --tmpfs /tmp --cap-drop ALL -e HOME=/tmp \
+run --name mcptest-mcp --read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m --cap-drop ALL \
+  --security-opt no-new-privileges:true -e HOME=/tmp \
   -e PLANE_INTERNAL_BASE_URL=http://api:8000 -e ALLOWED_WORKSPACES=dronolab,dronolab-admin plane-mcp-club
 
 for _ in $(seq 120); do

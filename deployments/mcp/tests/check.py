@@ -74,8 +74,20 @@ async def main():
 
     code = status(auth(KEYS["member"], OPEN), content=b"x" * (2 * 1024 * 1024 + 1))
     check("refused: body too large", code == 413, code)
-    code = status(auth(KEYS["member"], OPEN), content=iter([b"{}"]))
-    check("refused: body of unstated size", code == 411, code)
+    typed = {**auth(KEYS["member"], OPEN), "Content-Type": "application/json"}
+    code = status(typed, content=iter([json.dumps(INITIALIZE).encode()]))
+    check("accepted: small chunked body", code == 200, code)
+    code = status(typed, content=(b"x" * 65536 for _ in range(33)))
+    check("refused: chunked body too large", code == 413, code)
+
+    # Each reaches a different log line in the libraries; run.sh looks for LEAKMARK.
+    for body in (
+        {"jsonrpc": "2.0", "method": "notifications/LEAKMARK", "params": {"text": "LEAKMARK"}},
+        {"jsonrpc": "2.0", "id": 2, "method": "LEAKMARK", "params": {"text": "LEAKMARK"}},
+        {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "workitem", "arguments": "LEAKMARK"}},
+        {"LEAKMARK": "LEAKMARK"},
+    ):
+        status(typed, json=body)
 
     async with connect("member", OPEN) as client:
         tools = {tool.name for tool in await client.list_tools()}
@@ -100,6 +112,10 @@ async def main():
         check("no data from an admin project id", error and "403" in text and "Kept in" not in text, text)
         error, text = await call(client, "workitem", action="list", project_id="x", per_page="LEAKMARK")
         check("invalid argument is an error", error and "LEAKMARK" in text, text)
+
+        await call(client, "workitem", action="LEAKMARK")
+        await call(client, "workitem", action="list", LEAKMARK="LEAKMARK")
+        await call(client, "LEAKMARK", action="list")
 
     async with connect("guest", OPEN) as client:
         error, text = await call(client, "workitem", action="create", project_id=PROJECTS[OPEN], name="Guest task")
