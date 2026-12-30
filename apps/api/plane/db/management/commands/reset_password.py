@@ -9,7 +9,7 @@ import getpass
 from django.core.management import BaseCommand, CommandError
 
 # Module imports
-from plane.authentication.utils.password import is_password_strong
+from plane.authentication.utils.password import PASSWORD_MIN_LENGTH, is_password_strong
 from plane.db.models import User
 
 
@@ -52,7 +52,7 @@ class Command(BaseCommand):
             return
 
         if not is_password_strong(password):
-            raise CommandError("Password is too common please set a complex password")
+            raise CommandError(f"Password must be at least {PASSWORD_MIN_LENGTH} characters long")
 
         # Set user password
         user.set_password(password)

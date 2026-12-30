@@ -11,16 +11,15 @@ import { EXTENDED_LOGIN_MEDIUM_LABELS } from "./extended";
 export enum E_PASSWORD_STRENGTH {
   EMPTY = "empty",
   LENGTH_NOT_VALID = "length_not_valid",
-  STRENGTH_NOT_VALID = "strength_not_valid",
   STRENGTH_VALID = "strength_valid",
 }
 
-export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MIN_LENGTH = 5;
 
 export const SPACE_PASSWORD_CRITERIA = [
   {
-    key: "min_8_char",
-    label: "Min 8 characters",
+    key: "min_length",
+    label: `Min ${PASSWORD_MIN_LENGTH} characters`,
     isCriteriaValid: (password: string) => password.length >= PASSWORD_MIN_LENGTH,
   },
   // {

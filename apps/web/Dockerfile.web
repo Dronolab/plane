@@ -76,6 +76,9 @@ ENV TURBO_TELEMETRY_DISABLED=1
 
 RUN pnpm turbo run build --filter=web
 
+# Dronolab: link preview of the public onboarding guide
+RUN cd apps/web && node caddy/onboarding-guide-html.mjs
+
 # *****************************************************************************
 # STAGE 3: Serve with Caddy
 # *****************************************************************************

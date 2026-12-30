@@ -95,9 +95,9 @@ class Adapter:
         return email
 
     def validate_password(self, email):
-        """Validate password strength"""
+        """Validate password length"""
         if not is_password_strong(self.code):
-            self.logger.warning("Password is not strong enough")
+            self.logger.warning("Password is too short")
             raise AuthenticationException(
                 error_code=AUTHENTICATION_ERROR_CODES["PASSWORD_TOO_WEAK"],
                 error_message="PASSWORD_TOO_WEAK",
